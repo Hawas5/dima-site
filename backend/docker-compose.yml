@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: dima
+      POSTGRES_USER: dima
+      POSTGRES_PASSWORD: dima
+    ports:
+      - "5432:5432"
+    volumes:
+      - dima-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dima -d dima"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: postgres://dima:dima@db:5432/dima
+      DATABASE_SSL: "false"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,https://dima-site.pages.dev}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your shell or .env}
+      REVIEW_ENCRYPTION_KEY: ${REVIEW_ENCRYPTION_KEY:?Set REVIEW_ENCRYPTION_KEY in your shell or .env}
+    ports:
+      - "3000:3000"
+
+volumes:
+  dima-postgres:
